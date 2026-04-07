@@ -1,0 +1,457 @@
+
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: var(--font-sans); color: var(--color-text-primary); background: var(--color-background-primary); }
+
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1rem 2rem;
+    background: var(--color-background-primary);
+    border-bottom: 0.5px solid var(--color-border-tertiary);
+  }
+  .nav-logo { font-size: 15px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; }
+  .nav-links { display: flex; gap: 1.5rem; align-items: center; }
+  .nav-links a { font-size: 13px; color: var(--color-text-secondary); text-decoration: none; cursor: pointer; }
+  .nav-links a:hover { color: var(--color-text-primary); }
+
+  .edit-bar {
+    background: #1D9E75; color: #fff;
+    padding: 10px 2rem; display: flex; align-items: center; justify-content: space-between;
+    font-size: 13px;
+  }
+  .edit-bar.hidden { display: none; }
+  .edit-bar-btns { display: flex; gap: 8px; }
+  .edit-btn { padding: 6px 16px; font-size: 12px; border-radius: var(--border-radius-md); border: 1px solid rgba(255,255,255,0.4); background: transparent; color: #fff; cursor: pointer; font-family: var(--font-sans); }
+  .edit-btn.save { background: #fff; color: #0F6E56; border-color: #fff; font-weight: 500; }
+  .edit-btn:hover { background: rgba(255,255,255,0.15); }
+  .edit-btn.save:hover { background: #f0f0f0; }
+
+  .toggle-edit-btn {
+    padding: 7px 16px; font-size: 12px; border-radius: var(--border-radius-md);
+    border: 0.5px solid var(--color-border-secondary); background: var(--color-background-secondary);
+    color: var(--color-text-secondary); cursor: pointer; font-family: var(--font-sans);
+  }
+  .toggle-edit-btn:hover { color: var(--color-text-primary); }
+  .toggle-edit-btn.active { background: #E1F5EE; color: #0F6E56; border-color: #5DCAA5; }
+
+  [contenteditable="true"] {
+    outline: 2px dashed #5DCAA5;
+    border-radius: 4px;
+    padding: 2px 4px;
+    cursor: text;
+    min-width: 20px;
+    display: inline-block;
+  }
+  [contenteditable="true"]:focus { outline: 2px solid #1D9E75; background: #E1F5EE22; }
+
+  .photo-url-input {
+    display: none;
+    width: 100%; margin-top: 8px;
+    font-size: 12px; padding: 6px 10px;
+    background: var(--color-background-primary);
+    border: 0.5px solid var(--color-border-secondary);
+    border-radius: var(--border-radius-md);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+  }
+  .edit-mode .photo-url-input { display: block; }
+  .edit-mode .photo-card { cursor: default; }
+
+  section { padding: 4rem 2rem; }
+  .section-label { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-text-tertiary); margin-bottom: 0.5rem; }
+  .section-title { font-size: 28px; font-weight: 500; margin-bottom: 0.75rem; }
+  .section-sub { font-size: 15px; color: var(--color-text-secondary); margin-bottom: 2.5rem; }
+
+  .hero { min-height: 480px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 5rem 2rem; background: var(--color-background-secondary); border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .location-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 5px 14px; border-radius: 999px; border: 0.5px solid var(--color-border-tertiary); color: var(--color-text-secondary); margin-bottom: 1.25rem; }
+  .hero h1 { font-size: 44px; font-weight: 500; line-height: 1.15; max-width: 660px; margin-bottom: 1.25rem; }
+  .hero p { font-size: 16px; color: var(--color-text-secondary); max-width: 500px; line-height: 1.7; margin-bottom: 2rem; }
+  .hero-btns { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  .btn-primary { padding: 12px 28px; font-size: 14px; font-weight: 500; border-radius: var(--border-radius-md); background: var(--color-text-primary); color: var(--color-background-primary); border: none; cursor: pointer; font-family: var(--font-sans); }
+  .btn-primary:hover { opacity: 0.85; }
+  .btn-outline { padding: 12px 28px; font-size: 14px; font-weight: 500; border-radius: var(--border-radius-md); background: transparent; color: var(--color-text-primary); border: 0.5px solid var(--color-border-primary); cursor: pointer; font-family: var(--font-sans); }
+  .btn-outline:hover { background: var(--color-background-secondary); }
+
+  .filter-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 2rem; }
+  .tab { padding: 7px 18px; font-size: 13px; border-radius: 999px; border: 0.5px solid var(--color-border-tertiary); background: transparent; color: var(--color-text-secondary); cursor: pointer; font-family: var(--font-sans); }
+  .tab.active { background: var(--color-text-primary); color: var(--color-background-primary); border-color: var(--color-text-primary); }
+
+  .portfolio-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .photo-card { border-radius: var(--border-radius-md); overflow: visible; position: relative; cursor: pointer; }
+  .photo-card:nth-child(3n+1) { grid-row: span 2; }
+  .photo-img-wrap { border-radius: var(--border-radius-md); overflow: hidden; min-height: 180px; width: 100%; position: relative; background: var(--color-background-secondary); }
+  .photo-card:nth-child(3n+1) .photo-img-wrap { min-height: 372px; }
+  .photo-img { width: 100%; height: 100%; object-fit: cover; display: block; position: absolute; inset: 0; }
+  .photo-placeholder-inner { width: 100%; height: 100%; min-height: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; position: absolute; inset: 0; }
+  .photo-label-tag { font-size: 11px; color: var(--color-text-tertiary); letter-spacing: 0.06em; text-transform: uppercase; }
+  .photo-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.5); display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; padding: 14px; opacity: 0; transition: opacity 0.2s; border-radius: var(--border-radius-md); }
+  .photo-card:hover .photo-overlay { opacity: 1; }
+  .photo-overlay-title { font-size: 13px; font-weight: 500; color: #fff; }
+  .photo-overlay-cat { font-size: 12px; color: rgba(255,255,255,0.6); margin-top: 2px; }
+
+  .services-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+  .service-card { padding: 1.5rem; background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); }
+  .service-icon { font-size: 22px; margin-bottom: 1rem; }
+  .service-title { font-size: 15px; font-weight: 500; margin-bottom: 0.5rem; }
+  .service-desc { font-size: 13px; color: var(--color-text-secondary); line-height: 1.6; margin-bottom: 1rem; }
+  .service-price { font-size: 13px; font-weight: 500; color: var(--color-text-tertiary); }
+
+  .about-inner { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center; max-width: 900px; margin: 0 auto; }
+  .about-photo-box { background: var(--color-background-secondary); border-radius: var(--border-radius-lg); border: 0.5px solid var(--color-border-tertiary); aspect-ratio: 4/5; overflow: hidden; position: relative; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 8px; }
+  .about-photo-box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .about-photo-hint { font-size: 12px; color: var(--color-text-tertiary); }
+  .about-text h2 { font-size: 26px; font-weight: 500; margin-bottom: 1rem; }
+  .about-text p { font-size: 15px; color: var(--color-text-secondary); line-height: 1.75; margin-bottom: 1rem; }
+  .stats-row { display: flex; gap: 2rem; margin-top: 1.5rem; flex-wrap: wrap; }
+  .stat-num { font-size: 28px; font-weight: 500; }
+  .stat-lbl { font-size: 12px; color: var(--color-text-tertiary); letter-spacing: 0.06em; text-transform: uppercase; margin-top: 2px; }
+
+  .testi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .testi-card { padding: 1.5rem; background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); }
+  .stars { color: #E9A82A; font-size: 14px; margin-bottom: 0.75rem; }
+  .testi-quote { font-size: 14px; color: var(--color-text-secondary); line-height: 1.7; margin-bottom: 1rem; font-style: italic; }
+  .testi-author { font-size: 13px; font-weight: 500; }
+  .testi-role { font-size: 12px; color: var(--color-text-tertiary); }
+
+  .contact-inner { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; max-width: 900px; margin: 0 auto; }
+  .contact-info h2 { font-size: 26px; font-weight: 500; margin-bottom: 1rem; }
+  .contact-info p { font-size: 15px; color: var(--color-text-secondary); line-height: 1.75; margin-bottom: 1.5rem; }
+  .contact-item { font-size: 14px; color: var(--color-text-secondary); margin-bottom: 12px; }
+  .contact-item strong { color: var(--color-text-primary); display: block; margin-bottom: 2px; }
+  .form-group { margin-bottom: 1rem; }
+  .form-group label { display: block; font-size: 13px; color: var(--color-text-secondary); margin-bottom: 6px; }
+  .form-group input, .form-group select, .form-group textarea { width: 100%; font-size: 14px; padding: 10px 12px; background: var(--color-background-secondary); border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); color: var(--color-text-primary); font-family: var(--font-sans); }
+  .form-group textarea { min-height: 90px; resize: vertical; }
+  .form-submit { width: 100%; padding: 12px; font-size: 14px; font-weight: 500; background: var(--color-text-primary); color: var(--color-background-primary); border: none; border-radius: var(--border-radius-md); cursor: pointer; font-family: var(--font-sans); }
+  .form-success { display: none; text-align: center; padding: 2rem; font-size: 15px; color: var(--color-text-secondary); }
+
+  footer { padding: 2rem; border-top: 0.5px solid var(--color-border-tertiary); display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: var(--color-text-tertiary); flex-wrap: wrap; gap: 1rem; }
+
+  @media (max-width: 640px) {
+    .hero h1 { font-size: 30px; }
+    .portfolio-grid { grid-template-columns: repeat(2, 1fr); }
+    .portfolio-grid .photo-card:nth-child(3n+1) { grid-row: span 1; }
+    .about-inner, .contact-inner { grid-template-columns: 1fr; gap: 2rem; }
+    .nav-links a.hide-sm { display: none; }
+  }
+</style>
+
+<!-- Edit bar -->
+<div class="edit-bar hidden" id="editBar">
+  <span>Edit mode — click any text to change it. Paste an image URL into a photo box to replace it.</span>
+  <div class="edit-bar-btns">
+    <button class="edit-btn save" onclick="saveEdits()">Save changes</button>
+    <button class="edit-btn" onclick="cancelEdits()">Cancel</button>
+  </div>
+</div>
+
+<nav>
+  <div class="nav-logo">Caitlin Jimenez</div>
+  <div class="nav-links">
+    <a class="hide-sm" onclick="go('portfolio')">Portfolio</a>
+    <a class="hide-sm" onclick="go('services')">Services</a>
+    <a class="hide-sm" onclick="go('content')">Content</a>
+    <a class="hide-sm" onclick="go('about')">About</a>
+    <a class="hide-sm" onclick="go('contact')">Contact</a>
+    <button class="toggle-edit-btn" id="editToggle" onclick="toggleEdit()">Edit site</button>
+  </div>
+</nav>
+
+<div class="hero" id="top">
+  <div class="location-badge">
+    <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1C3.79 1 2 2.79 2 5c0 3 4 7 4 7s4-4 4-7c0-2.21-1.79-4-4-4z" stroke="currentColor" stroke-width="1.2" fill="none"/><circle cx="6" cy="5" r="1.5" fill="currentColor"/></svg>
+    <span id="e-location">Crestone · Pueblo · Southern Colorado</span>
+  </div>
+  <div class="hero-eyebrow">Photography &amp; Content Creation</div>
+  <h1 id="e-hero-h1">Colorado life, beautifully captured</h1>
+  <p id="e-hero-p">Commercial, wedding, portrait, landscape photography — and content creation for brands and businesses across Southern Colorado.</p>
+  <div class="hero-btns">
+    <button class="btn-primary" onclick="go('portfolio')">View portfolio</button>
+    <button class="btn-outline" onclick="go('contact')">Book a session</button>
+  </div>
+</div>
+
+<!-- Portfolio -->
+<section id="portfolio">
+  <div class="section-label">Work</div>
+  <div class="section-title">Portfolio</div>
+  <div class="section-sub">Recent work across Southern Colorado</div>
+  <div class="filter-tabs">
+    <button class="tab active" onclick="filterPortfolio('all',this)">All</button>
+    <button class="tab" onclick="filterPortfolio('commercial',this)">Commercial</button>
+    <button class="tab" onclick="filterPortfolio('wedding',this)">Weddings</button>
+    <button class="tab" onclick="filterPortfolio('portrait',this)">Portraits</button>
+    <button class="tab" onclick="filterPortfolio('landscape',this)">Landscape</button>
+    <button class="tab" onclick="filterPortfolio('content',this)">Content</button>
+  </div>
+  <div class="portfolio-grid" id="portfolioGrid"></div>
+</section>
+
+<!-- Services -->
+<section id="services" style="background:var(--color-background-secondary);border-top:0.5px solid var(--color-border-tertiary);border-bottom:0.5px solid var(--color-border-tertiary);">
+  <div class="section-label">Offerings</div>
+  <div class="section-title">Services &amp; pricing</div>
+  <div class="section-sub">Available throughout Southern Colorado — Crestone, Pueblo, Alamosa, Trinidad &amp; beyond</div>
+  <div class="services-grid">
+    <div class="service-card">
+      <div class="service-icon">📸</div>
+      <div class="service-title">Portrait session</div>
+      <div class="service-desc" id="e-s1-desc">Headshots, family portraits, personal branding. Studio or on-location across Southern Colorado. Edited gallery in 5–7 days.</div>
+      <div class="service-price" id="e-s1-price">From $350</div>
+    </div>
+    <div class="service-card">
+      <div class="service-icon">💍</div>
+      <div class="service-title">Wedding &amp; events</div>
+      <div class="service-desc" id="e-s2-desc">Full-day coverage across Colorado. Second shooter available. Online gallery + USB. Engagement sessions included.</div>
+      <div class="service-price" id="e-s2-price">From $2,200</div>
+    </div>
+    <div class="service-card">
+      <div class="service-icon">🏢</div>
+      <div class="service-title">Commercial &amp; product</div>
+      <div class="service-desc" id="e-s3-desc">E-commerce, advertising, editorial. Serving businesses in Pueblo and across Southern Colorado. 48hr turnaround available.</div>
+      <div class="service-price" id="e-s3-price">From $600 / half day</div>
+    </div>
+    <div class="service-card">
+      <div class="service-icon">📱</div>
+      <div class="service-title">Content creation</div>
+      <div class="service-desc" id="e-s4-desc">Social media content, reels, brand photography, and storytelling for businesses. Consistent, on-brand visuals that convert.</div>
+      <div class="service-price" id="e-s4-price">From $400 / month</div>
+    </div>
+    <div class="service-card">
+      <div class="service-icon">🏔️</div>
+      <div class="service-title">Fine art prints</div>
+      <div class="service-desc" id="e-s5-desc">Museum-quality prints of the Sangre de Cristos, San Luis Valley, and Colorado landscapes. Framed or unframed.</div>
+      <div class="service-price" id="e-s5-price">From $120</div>
+    </div>
+  </div>
+</section>
+
+<!-- Content Creation Section -->
+<section id="content">
+  <div class="section-label">Content creation</div>
+  <div class="section-title">Beyond the photo shoot</div>
+  <div class="section-sub">Helping Southern Colorado businesses show up beautifully online</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
+    <div style="padding:1.5rem;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);">
+      <div style="font-size:13px;font-weight:500;margin-bottom:0.5rem;">Social media content</div>
+      <div style="font-size:13px;color:var(--color-text-secondary);line-height:1.6;" id="e-c1">Monthly photo + video packages for Instagram, Facebook, and TikTok. Consistent posting-ready content delivered to your phone.</div>
+    </div>
+    <div style="padding:1.5rem;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);">
+      <div style="font-size:13px;font-weight:500;margin-bottom:0.5rem;">Brand photography</div>
+      <div style="font-size:13px;color:var(--color-text-secondary);line-height:1.6;" id="e-c2">A full library of on-brand images for your website, ads, and marketing — shot to match your vibe and voice.</div>
+    </div>
+    <div style="padding:1.5rem;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);">
+      <div style="font-size:13px;font-weight:500;margin-bottom:0.5rem;">Reels &amp; short video</div>
+      <div style="font-size:13px;color:var(--color-text-secondary);line-height:1.6;" id="e-c3">Engaging short-form video content for social media. Edited, captioned, and ready to post. No effort required on your end.</div>
+    </div>
+    <div style="padding:1.5rem;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);">
+      <div style="font-size:13px;font-weight:500;margin-bottom:0.5rem;">Event &amp; launch coverage</div>
+      <div style="font-size:13px;color:var(--color-text-secondary);line-height:1.6;" id="e-c4">Grand openings, pop-ups, product launches — full photo and video coverage you can use everywhere.</div>
+    </div>
+  </div>
+  <div style="margin-top:1.5rem;padding:1.5rem;background:var(--color-background-secondary);border-radius:var(--border-radius-lg);border:0.5px solid var(--color-border-tertiary);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
+    <div>
+      <div style="font-size:15px;font-weight:500;margin-bottom:4px;">Ready to level up your online presence?</div>
+      <div style="font-size:14px;color:var(--color-text-secondary);">Let's build a content strategy that works for your business.</div>
+    </div>
+    <button class="btn-primary" onclick="go('contact')">Get in touch ↗</button>
+  </div>
+</section>
+
+<!-- About -->
+<section id="about" style="background:var(--color-background-secondary);border-top:0.5px solid var(--color-border-tertiary);border-bottom:0.5px solid var(--color-border-tertiary);">
+  <div class="about-inner">
+    <div class="about-photo-box" id="aboutPhotoBox">
+      <svg width="60" height="60" viewBox="0 0 60 60" fill="none" id="aboutPhotoIcon"><circle cx="30" cy="22" r="12" stroke="currentColor" stroke-width="2"/><path d="M8 52c0-12 10-20 22-20s22 8 22 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span class="about-photo-hint" id="aboutPhotoHint">Your photo here</span>
+      <input class="photo-url-input" id="aboutPhotoUrl" placeholder="Paste image URL or drag a file path here..." oninput="previewAboutPhoto(this.value)" />
+    </div>
+    <div class="about-text">
+      <div class="section-label">About</div>
+      <h2>Hi, I'm Caitlin</h2>
+      <p id="e-bio1">I'm a photographer and content creator rooted in Crestone, Colorado. I work throughout Southern Colorado — with a regular presence in Pueblo and surrounding communities.</p>
+      <p id="e-bio2">Whether I'm shooting a brand campaign, a wedding in the San Luis Valley, creating content for a local business, or capturing the alpenglow on the Sangre de Cristos — I bring the same care and intention to every frame.</p>
+      <div class="stats-row">
+        <div><div class="stat-num" id="e-stat1">200+</div><div class="stat-lbl">Clients</div></div>
+        <div><div class="stat-num" id="e-stat2">50+</div><div class="stat-lbl">Weddings</div></div>
+        <div><div class="stat-num" id="e-stat3">8</div><div class="stat-lbl">Yrs exp.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Testimonials -->
+<section id="testimonials">
+  <div class="section-label">Kind words</div>
+  <div class="section-title">Client testimonials</div>
+  <div class="section-sub" style="margin-bottom:2.5rem;">Real feedback from real clients</div>
+  <div class="testi-grid">
+    <div class="testi-card"><div class="stars">★★★★★</div><div class="testi-quote" id="e-t1">"Caitlin captured our wedding day better than we ever imagined. The mountain backdrop shots were absolutely breathtaking."</div><div class="testi-author" id="e-t1a">Sarah &amp; James K.</div><div class="testi-role">Wedding, San Luis Valley</div></div>
+    <div class="testi-card"><div class="stars">★★★★★</div><div class="testi-quote" id="e-t2">"Our product shots completely transformed our online store. Caitlin understood our brand immediately and delivered fast."</div><div class="testi-author" id="e-t2a">Marcus T.</div><div class="testi-role">Commercial shoot, Pueblo</div></div>
+    <div class="testi-card"><div class="stars">★★★★★</div><div class="testi-quote" id="e-t3">"The monthly content package has been a game changer. We barely have to think about social media anymore."</div><div class="testi-author" id="e-t3a">Lisa M.</div><div class="testi-role">Content creation client</div></div>
+  </div>
+</section>
+
+<!-- Contact -->
+<section id="contact">
+  <div class="contact-inner">
+    <div class="contact-info">
+      <div class="section-label">Get in touch</div>
+      <h2>Let's create something together</h2>
+      <p>Available throughout Southern Colorado. Whether it's a one-time shoot or ongoing content — I'd love to connect. I typically respond within 24 hours.</p>
+      <div class="contact-item"><strong>Email</strong><span id="e-email">hello@caitlinjimenez.com</span></div>
+      <div class="contact-item"><strong>Based in</strong>Crestone, Colorado</div>
+      <div class="contact-item"><strong>Service area</strong>Southern Colorado · Pueblo · Alamosa · Trinidad &amp; beyond</div>
+      <div class="contact-item"><strong>Instagram</strong><a href="#" id="e-instagram" style="color:var(--color-text-info);text-decoration:none;">@caitlinjimenezphoto</a></div>
+    </div>
+    <div>
+      <div id="contactForm">
+        <div class="form-group"><label>Your name</label><input type="text" placeholder="Jane Smith" /></div>
+        <div class="form-group"><label>Email address</label><input type="email" placeholder="jane@example.com" /></div>
+        <div class="form-group"><label>Service interested in</label>
+          <select>
+            <option>Select a service...</option>
+            <option>Portrait session</option>
+            <option>Wedding &amp; events</option>
+            <option>Commercial &amp; product</option>
+            <option>Content creation</option>
+            <option>Fine art prints</option>
+            <option>Other / not sure yet</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Tell me about your project</label><textarea placeholder="Dates, location, vision, budget — any details help!"></textarea></div>
+        <button class="form-submit" onclick="submitForm()">Send inquiry</button>
+      </div>
+      <div class="form-success" id="formSuccess">
+        <div style="font-size:28px;margin-bottom:0.75rem;">✓</div>
+        <div style="font-weight:500;color:var(--color-text-primary);margin-bottom:0.5rem;">Message sent!</div>
+        <div>Thanks for reaching out — Caitlin will be in touch within 24 hours.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div>© 2025 Caitlin Jimenez Photography · Crestone, Colorado</div>
+  <div style="display:flex;gap:1.5rem;">
+    <a href="#" style="color:var(--color-text-tertiary);text-decoration:none;">Instagram</a>
+    <a href="#" style="color:var(--color-text-tertiary);text-decoration:none;">Facebook</a>
+  </div>
+</footer>
+
+<script>
+const portfolioItems = [
+  { cat:'landscape', title:'Sangre de Cristo sunrise', label:'Landscape', color:'#9FE1CB', imgUrl:'' },
+  { cat:'wedding', title:'San Luis Valley wedding', label:'Wedding', color:'#F5C4B3', imgUrl:'' },
+  { cat:'portrait', title:'Executive headshot', label:'Portrait', color:'#B5D4F4', imgUrl:'' },
+  { cat:'landscape', title:'Great Sand Dunes dusk', label:'Landscape', color:'#FAC775', imgUrl:'' },
+  { cat:'commercial', title:'Pueblo brand campaign', label:'Commercial', color:'#C0DD97', imgUrl:'' },
+  { cat:'wedding', title:'Mountain ceremony', label:'Wedding', color:'#F4C0D1', imgUrl:'' },
+  { cat:'content', title:'Social media shoot', label:'Content', color:'#CECBF6', imgUrl:'' },
+  { cat:'commercial', title:'Product shoot', label:'Commercial', color:'#C0DD97', imgUrl:'' },
+  { cat:'content', title:'Brand story reel', label:'Content', color:'#CECBF6', imgUrl:'' },
+];
+
+let editMode = false;
+
+function buildGrid(items) {
+  const grid = document.getElementById('portfolioGrid');
+  grid.innerHTML = items.map((item, i) => {
+    const hasImg = item.imgUrl && item.imgUrl.trim();
+    return `<div class="photo-card" data-idx="${portfolioItems.indexOf(item)}" data-cat="${item.cat}">
+      <div class="photo-img-wrap" style="background:${item.color}22;">
+        ${hasImg ? `<img class="photo-img" src="${item.imgUrl}" alt="${item.title}" />` : ''}
+        <div class="photo-placeholder-inner" style="${hasImg?'opacity:0;':''}" >
+          <svg width="28" height="28" viewBox="0 0 32 32" fill="none" style="opacity:0.3"><rect x="2" y="6" width="28" height="20" rx="3" stroke="currentColor" stroke-width="1.5"/><circle cx="16" cy="16" r="5" stroke="currentColor" stroke-width="1.5"/><circle cx="24" cy="10" r="1.5" fill="currentColor"/></svg>
+          <span class="photo-label-tag">${item.label}</span>
+        </div>
+        <div class="photo-overlay">
+          <div class="photo-overlay-title">${item.title}</div>
+          <div class="photo-overlay-cat">${item.label}</div>
+        </div>
+      </div>
+      <input class="photo-url-input" placeholder="Paste photo URL (e.g. imgur.com/... or google photo link)" value="${item.imgUrl||''}" oninput="updatePhotoUrl(${portfolioItems.indexOf(item)}, this.value)" />
+    </div>`;
+  }).join('');
+}
+
+function updatePhotoUrl(idx, url) {
+  portfolioItems[idx].imgUrl = url;
+  const card = document.querySelector(`[data-idx="${idx}"]`);
+  if (!card) return;
+  const wrap = card.querySelector('.photo-img-wrap');
+  let img = wrap.querySelector('.photo-img');
+  const placeholder = wrap.querySelector('.photo-placeholder-inner');
+  if (url.trim()) {
+    if (!img) { img = document.createElement('img'); img.className = 'photo-img'; wrap.prepend(img); }
+    img.src = url.trim();
+    if (placeholder) placeholder.style.opacity = '0';
+  } else {
+    if (img) img.remove();
+    if (placeholder) placeholder.style.opacity = '';
+  }
+}
+
+function previewAboutPhoto(url) {
+  const box = document.getElementById('aboutPhotoBox');
+  let img = box.querySelector('img.about-real-img');
+  if (url.trim()) {
+    if (!img) { img = document.createElement('img'); img.className = 'about-real-img'; img.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;'; box.prepend(img); }
+    img.src = url.trim();
+    document.getElementById('aboutPhotoIcon').style.opacity = '0';
+    document.getElementById('aboutPhotoHint').style.display = 'none';
+  } else {
+    if (img) img.remove();
+    document.getElementById('aboutPhotoIcon').style.opacity = '0.2';
+    document.getElementById('aboutPhotoHint').style.display = '';
+  }
+}
+
+function filterPortfolio(cat, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  const filtered = cat === 'all' ? portfolioItems : portfolioItems.filter(i => i.cat === cat);
+  buildGrid(filtered);
+  if (editMode) document.getElementById('portfolioGrid').classList.add('edit-mode');
+}
+
+function toggleEdit() {
+  editMode = !editMode;
+  const btn = document.getElementById('editToggle');
+  const bar = document.getElementById('editBar');
+  const editableIds = ['e-location','e-hero-h1','e-hero-p','e-s1-desc','e-s1-price','e-s2-desc','e-s2-price','e-s3-desc','e-s3-price','e-s4-desc','e-s4-price','e-s5-desc','e-s5-price','e-bio1','e-bio2','e-stat1','e-stat2','e-stat3','e-t1','e-t1a','e-t2','e-t2a','e-t3','e-t3a','e-email','e-instagram','e-c1','e-c2','e-c3','e-c4'];
+  if (editMode) {
+    btn.textContent = 'Editing...'; btn.classList.add('active');
+    bar.classList.remove('hidden');
+    editableIds.forEach(id => { const el = document.getElementById(id); if(el) el.contentEditable = 'true'; });
+    document.getElementById('portfolioGrid').classList.add('edit-mode');
+    document.getElementById('aboutPhotoUrl').style.display = 'block';
+  } else {
+    saveEdits();
+  }
+}
+
+function saveEdits() {
+  editMode = false;
+  const btn = document.getElementById('editToggle');
+  const bar = document.getElementById('editBar');
+  const editableIds = ['e-location','e-hero-h1','e-hero-p','e-s1-desc','e-s1-price','e-s2-desc','e-s2-price','e-s3-desc','e-s3-price','e-s4-desc','e-s4-price','e-s5-desc','e-s5-price','e-bio1','e-bio2','e-stat1','e-stat2','e-stat3','e-t1','e-t1a','e-t2','e-t2a','e-t3','e-t3a','e-email','e-instagram','e-c1','e-c2','e-c3','e-c4'];
+  btn.textContent = 'Edit site'; btn.classList.remove('active');
+  bar.classList.add('hidden');
+  editableIds.forEach(id => { const el = document.getElementById(id); if(el) el.contentEditable = 'false'; });
+  document.getElementById('portfolioGrid').classList.remove('edit-mode');
+  document.getElementById('aboutPhotoUrl').style.display = 'none';
+}
+
+function cancelEdits() { saveEdits(); }
+
+function go(id) { document.getElementById(id).scrollIntoView({ behavior: 'smooth' }); }
+
+function submitForm() {
+  document.getElementById('contactForm').style.display = 'none';
+  document.getElementById('formSuccess').style.display = 'block';
+}
+
+buildGrid(portfolioItems);
+</script>
